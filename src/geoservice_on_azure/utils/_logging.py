@@ -203,7 +203,7 @@ def get_logger(
     # set propagation
     logger.propagate = propagate
 
-    # make sure at least a stream handler is present
+    # create a stream handler if desired
     if add_stream_handler:
         # create and add the stream handler
         sh = logging.StreamHandler()

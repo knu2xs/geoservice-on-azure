@@ -62,6 +62,8 @@ target/
 **/secrets.ini
 **/secrets.py
 .env
+.env.local
+.env.*.local
 
 # Database
 **/*.db
