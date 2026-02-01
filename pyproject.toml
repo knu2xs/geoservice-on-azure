@@ -1,0 +1,25 @@
+[build-system]
+requires = ["setuptools>=61.0", "setuptools-scm>=8.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "geoservice-on-azure"
+version = "0.0.0"
+authors = [
+  { name="Joel McCune (https://github.com/knu2xs)"},
+]
+description = "Geoservice in Azure Cloud stack using Azure API, Functions (Python) and Cosmos."
+readme = "README.md"
+requires-python = ">=3.9"
+classifiers = [
+    "Programming Language :: Python :: 3",
+]license = "Apache-2.0"license-file = ["LICENSE"]dependencies = [
+    "arcgis>=2.2.0",
+    "numpy>=1.7",
+    "pandas>=1.0.5",
+    "pyarrow>=1.0.0"
+]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+include = ["geoservice_on_azure"]
