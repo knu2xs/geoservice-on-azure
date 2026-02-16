@@ -4,6 +4,158 @@ This directory contains utility scripts for data generation, processing, and dep
 
 ## Available Scripts
 
+### deploy_feature_service.sh / deploy_feature_service.ps1
+
+**NEW** - Automated deployment scripts for Azure Functions feature services (Linux/macOS and Windows versions).
+
+Deploys a complete feature service to Azure with all necessary resources (resource group, storage account, function app) and configuration.
+
+#### Prerequisites
+- Azure CLI installed and authenticated (`az login`)
+- Azure Functions Core Tools installed
+- Valid feature service configuration file
+- Azure Cosmos DB credentials
+
+#### Usage
+
+**Linux/macOS (Bash)**:
+```bash
+# Basic deployment
+./scripts/deploy_feature_service.sh \
+    --name myfeatureservice \
+    --config config/my_service.ini
+
+# Full deployment with all options
+./scripts/deploy_feature_service.sh \
+    --name myfeatureservice \
+    --resource-group my-rg \
+    --location westus2 \
+    --config config/my_service.ini \
+    --cosmos-endpoint "https://account.documents.azure.com:443/" \
+    --cosmos-key "your-primary-key"
+
+# Using environment variables for credentials
+export COSMOS_ENDPOINT="https://account.documents.azure.com:443/"
+export COSMOS_KEY="your-key"
+./scripts/deploy_feature_service.sh \
+    --name myfeatureservice \
+    --config config/my_service.ini
+```
+
+**Windows (PowerShell)**:
+```powershell
+# Basic deployment
+.\scripts\deploy_feature_service.ps1 `
+    -Name myfeatureservice `
+    -Config config\my_service.ini
+
+# Full deployment with all options
+.\scripts\deploy_feature_service.ps1 `
+    -Name myfeatureservice `
+    -ResourceGroup my-rg `
+    -Location westus2 `
+    -Config config\my_service.ini `
+    -CosmosEndpoint "https://account.documents.azure.com:443/" `
+    -CosmosKey "your-primary-key"
+
+# Using environment variables for credentials
+$env:COSMOS_ENDPOINT = "https://account.documents.azure.com:443/"
+$env:COSMOS_KEY = "your-key"
+.\scripts\deploy_feature_service.ps1 `
+    -Name myfeatureservice `
+    -Config config\my_service.ini
+```
+
+#### Options
+- `-n, --name` / `-Name` - Function app name (required)
+- `-g, --resource-group` / `-ResourceGroup` - Resource group name (default: feature-service-rg)
+- `-l, --location` / `-Location` - Azure region (default: eastus)
+- `-c, --config` / `-Config` - Path to feature service config file (required)
+- `-e, --cosmos-endpoint` / `-CosmosEndpoint` - Cosmos DB endpoint URL
+- `-k, --cosmos-key` / `-CosmosKey` - Cosmos DB primary key
+- `--runtime-version` / `-RuntimeVersion` - Python runtime version (default: 3.11)
+- `--skip-resources` / `-SkipResources` - Skip resource creation if already exists
+- `--enable-apim` / `-EnableApim` - Enable Azure API Management integration
+- `--apim-sku` / `-ApimSku` - API Management SKU: Consumption, Developer, Basic, Standard, Premium (default: Consumption)
+- `--apim-publisher-email` / `-ApimPublisherEmail` - Publisher email (required when --enable-apim is used)
+- `--apim-publisher-name` / `-ApimPublisherName` - Publisher name (required when --enable-apim is used)
+- `--apim-rate-limit` / `-ApimRateLimit` - API rate limit in calls per minute (default: 10000, set to 0 to disable)
+- `-h, --help` / `-Help` - Show help message
+
+#### Azure API Management Integration
+
+When `--enable-apim` is specified, the deployment script will:
+
+1. Create an Azure API Management instance
+2. Import all Function App APIs into APIM
+3. Configure API policies including:
+   - Configurable rate limiting (default: 10,000 calls/minute)
+   - CORS support
+   - Backend authentication using function keys
+4. Create and publish an API product
+5. Provide APIM gateway URL for accessing the service
+
+**Example with APIM**:
+
+**Linux/macOS**:
+```bash
+./scripts/deploy_feature_service.sh \
+    --name myfeatureservice \
+    --config config/my_service.ini \
+    --enable-apim \
+    --apim-publisher-email "admin@example.com" \
+    --apim-publisher-name "My Company" \
+    --apim-rate-limit 50000
+```
+
+**Windows**:
+```powershell
+.\scripts\deploy_feature_service.ps1 `
+    -Name myfeatureservice `
+    -Config config\my_service.ini `
+    -EnableApim `
+    -ApimPublisherEmail "admin@example.com" `
+    -ApimPublisherName "My Company" `
+    -ApimRateLimit 50000
+```
+
+**APIM SKU Options**:
+- **Consumption** (default): Pay-per-use, 1-2 minute provisioning, serverless
+- **Developer**: For development/testing, not for production, ~5 minutes provisioning
+- **Basic**: Production-ready, 30-45 minutes provisioning
+- **Standard**: Production with more capacity, 30-45 minutes provisioning
+- **Premium**: Production with multi-region support, 30-45 minutes provisioning
+
+**Benefits**:
+- Centralized API gateway for all feature service endpoints
+- Built-in rate limiting and throttling
+- Subscription-based authentication
+- API analytics and monitoring
+- Developer portal for API documentation
+- CORS handling and request/response transformation
+
+**Accessing the Service via APIM**:
+```bash
+# Create a subscription first
+az apim product subscription create \
+  --resource-group feature-service-rg \
+  --service-name myfeatureservice-apim \
+  --product-id feature-service-product \
+  --name my-subscription
+
+# Get subscription key
+az apim product subscription list \
+  --resource-group feature-service-rg \
+  --service-name myfeatureservice-apim \
+  --product-id feature-service-product
+
+# Access API with subscription key
+curl 'https://myfeatureservice-apim.azure-api.net/featureservice/FeatureServer/0' \
+  -H 'Ocp-Apim-Subscription-Key: YOUR_SUBSCRIPTION_KEY'
+```
+
+---
+
 ### create_test_poi_data.py
 
 Generates test points-of-interest (POI) data in Azure Cosmos DB for development and testing.

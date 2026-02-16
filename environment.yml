@@ -23,6 +23,7 @@ dependencies:
     - build
     - bump2version
     - mkdocs
+    - protobuf
     - mkdocs-glightbox
     - mkdocs-include-markdown-plugin
     - mkdocs-jupyter

@@ -14,7 +14,8 @@ GeoServices uses RESTful principles to provide a simple, stateless interface for
 
 ### Feature-Centric Model
 
-The specification organizes geospatial data around the concept of **features** - individual geographic entities with:
+The specification organizes geospatial data around the concept of **features** - individual geographic entities with the following components:
+
 - **Geometry**: The spatial representation (points, lines, polygons)
 - **Attributes**: Non-spatial properties and metadata
 - **Spatial Reference**: Coordinate system information
@@ -22,6 +23,7 @@ The specification organizes geospatial data around the concept of **features** -
 ### Structured Queries
 
 GeoServices provides powerful querying capabilities including:
+
 - Spatial queries (intersects, contains, within, etc.)
 - Attribute-based filtering using SQL-like syntax
 - Statistical calculations and aggregations
@@ -74,6 +76,7 @@ Create operations enable adding new features to a service.
 ### Data Discovery and Access
 
 GeoServices provides a standardized way to discover and access geospatial data across different platforms and implementations. This enables:
+
 - Building interoperable applications
 - Creating data catalogs and portals
 - Implementing federated search across multiple sources
@@ -81,6 +84,7 @@ GeoServices provides a standardized way to discover and access geospatial data a
 ### Real-Time Data Streaming
 
 The specification supports real-time updates and change tracking, making it suitable for:
+
 - Live tracking applications
 - Sensor data integration
 - Dynamic mapping and visualization
@@ -88,6 +92,7 @@ The specification supports real-time updates and change tracking, making it suit
 ### Spatial Analysis
 
 GeoServices enables server-side spatial analysis operations:
+
 - Buffer and proximity analysis
 - Overlay operations
 - Geometric calculations
@@ -101,7 +106,7 @@ ArcGIS Feature Services implement the GeoServices specification and extend it wi
 - **ArcGIS Python API**: Programmatic access through the `arcgis.features` module
 - **REST API**: Full REST endpoint support for all GeoServices operations
 
-📖 **See Also**: [ArcGIS Feature Services Reference](arcgis_feature_services.md) *(if available)*
+📖 **See Also**: [ArcGIS Feature Services Reference](arcgis_feature_service_requirements.md)
 
 ## Response Formats
 
@@ -117,6 +122,7 @@ GeoServices typically supports multiple output formats:
 ## Authentication and Security
 
 While the core specification is open, implementations typically support:
+
 - Token-based authentication
 - OAuth 2.0 integration
 - Role-based access control (RBAC)
@@ -128,12 +134,14 @@ While the core specification is open, implementations typically support:
 ### Pagination
 
 For large datasets, use pagination parameters:
+
 - `resultOffset`: Starting position for results
 - `resultRecordCount`: Maximum number of records to return
 
 ### Field Selection
 
 Request only needed fields to reduce payload size:
+
 - Use `outFields` parameter to specify required attributes
 - Use `returnGeometry=false` when geometry is not needed
 

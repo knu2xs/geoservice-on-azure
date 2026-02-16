@@ -27,7 +27,7 @@ docs:
 
 ## MkDocs live documentation server
 docserve:
-	conda run -p "$(ENV)" mkdocs serve -f ./docsrc/mkdocs.yml
+	conda run --no-capture-output -p "$(ENV)" mkdocs serve -f ./docsrc/mkdocs.yml
 
 ## Build the local environment from the environment file
 env:

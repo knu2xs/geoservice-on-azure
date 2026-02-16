@@ -6,9 +6,13 @@ site_dir: ../docs
 # example of how to manually specify navigation if desired
 # nav:
 #   - Home: index.md
-#   - API: api.md# add a GitHub repo link to the top navigation bar
+#   - API: api.md
+
+# add a GitHub repo link to the top navigation bar
 repo_url: https://github.com/knu2xs/geoservice-on-azure
-repo_name: geoservice-on-azuretheme:
+repo_name: geoservice-on-azure
+
+theme:
   name: material
 
   # use a globe because...duh, geography!
@@ -72,7 +76,7 @@ plugins:
 
   # extension to include markdown files within other markdown files
   - include-markdown:
-      encoding: ascii
+      encoding: utf-8
       preserve_includer_indent: false
       dedent: false
       trailing_newlines: true
@@ -107,3 +111,7 @@ plugins:
           # use Google docstrings style
           options:
             docstring_style: google
+
+# Explicitly watch the docs directory for changes
+watch:
+  - mkdocs

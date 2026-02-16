@@ -143,22 +143,16 @@ Optimized for Azure Cosmos DB with:
 
 ## Architecture
 
-```
-┌─────────────────┐
-│  GIS Clients    │  (ArcGIS, QGIS, Web Apps)
-└────────┬────────┘
-         │ GeoServices REST API
-┌────────▼────────┐
-│ Azure Functions │  (Serverless compute)
-└────────┬────────┘
-         │
-┌────────▼────────┐
-│ FeatureService  │  (This package)
-└────────┬────────┘
-         │
-┌────────▼────────┐
-│  Cosmos DB      │  (Geospatial data storage)
-└─────────────────┘
+```mermaid
+graph TD
+    A["GIS Clients<br/>(ArcGIS, QGIS, Web Apps)"]
+    B["Azure Functions<br/>(Serverless compute)"]
+    C["FeatureService<br/>(This package)"]
+    D["Cosmos DB<br/>(Geospatial data storage)"]
+    
+    A -->|GeoServices REST API| B
+    B --> C
+    C --> D
 ```
 
 ## Examples
