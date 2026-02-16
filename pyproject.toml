@@ -20,7 +20,22 @@ dependencies = [
     "azure-cosmos>=4.5.0",
     "numpy>=1.7",
     "pandas>=1.0.5",
-    "pyarrow>=1.0.0"
+    "protobuf>=4.0.0",
+    "pyarrow>=1.0.0",
+    "pyyaml>=6.0.0"
+]
+
+[project.optional-dependencies]
+functions = [
+    "azure-functions>=1.18.0"
+]
+loaders = [
+    "geopandas>=0.14.0"
+]
+dev = [
+    "pytest>=7.0.0",
+    "black>=23.0.0",
+    "mypy>=1.0.0"
 ]
 
 [tool.setuptools.packages.find]
