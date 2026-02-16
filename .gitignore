@@ -60,6 +60,8 @@ target/
 
 # configuration files
 **/secrets.ini
+**/secrets.yml
+**/secrets.yaml
 **/secrets.py
 .env
 .env.local
