@@ -15,7 +15,57 @@ This project is a data science codebase. Please follow these standards and conve
 When including code examples in docstrings avoid using Example: and instead format them as follows:
     - Use triple backticks for code examples within docstrings.
 
-### 2. Docstring Example
+### 2. Markdown Formatting for Documentation
+
+**Bulleted Lists**: When creating bulleted lists in Markdown documentation (MkDocs), always include a blank line before the list to ensure proper rendering.
+
+**Correct format**:
+```markdown
+This is an introductory paragraph:
+
+- First bullet point
+- Second bullet point
+- Third bullet point
+```
+
+**Incorrect format** (will not render properly):
+```markdown
+This is an introductory paragraph:
+- First bullet point
+- Second bullet point
+```
+
+**Nested Lists and Indentation**: When creating nested bulleted or ordered lists, use four spaces for each level of indentation, not two.
+
+**Correct nested list format**:
+```markdown
+- First level item
+    - Second level item (4 spaces)
+    - Another second level item
+        - Third level item (8 spaces)
+- Another first level item
+```
+
+**Incorrect nested list format**:
+```markdown
+- First level item
+  - Second level item (2 spaces - INCORRECT)
+  - Another second level item
+```
+
+**Admonition Blocks**: Content inside MkDocs admonition blocks (tip, warning, note) requires 4-space indentation:
+
+**Correct admonition format**:
+```markdown
+!!! tip "Helpful Tip"
+    - Bullet point inside admonition (4 spaces)
+    - Another bullet point
+    - Third bullet point
+```
+
+This applies to all Markdown files in the `docsrc/mkdocs/` directory.
+
+### 3. Docstring Example
 ```python
 CONSTANT_NAME: dict = {
     "key01": "property",
@@ -61,16 +111,16 @@ variable_name: str = "Useful string"
     ...
 ```
 
-### 3. Project Structure
+### 4. Project Structure
 - Main source code is in `src/geoservice-on-azure/`
 - Configuration files are in `config/`
-- Any credentials or sensitive information should be stored in `config/secrets.ini` (not committed to version control)
+- Any credentials or sensitive information should be stored in `config/secrets.yml` (not committed to version control)
 - Scripts supporting specific tasks are in `scripts/`
 - Data files are in the `data/` directory
 - Notebooks are in `notebooks/`
 - Tests are in `testing/`
 
-### 4. Additional Guidelines
+### 5. Additional Guidelines
 - Prefer clear, descriptive variable and function names.
 - Use list comprehensions and generator expressions where appropriate.
 - When using arcpy to update fields, prefer to use `arcpy.da.UpdateCursor` for better performance, and, if possible, use a generator to feed values into the cursor.
@@ -80,12 +130,12 @@ variable_name: str = "Useful string"
 - Add comments for complex logic.
 - For data science tasks, prefer pandas, numpy, and scikit-learn when possible.
 
-### 5. AI Assistant Usage
+### 6. AI Assistant Usage
 - When generating code, always check for existing functions/classes before creating new ones.
 - When editing, preserve existing logic unless explicitly instructed to refactor.
 - When adding new files, update relevant documentation and tests.
 
-### 6. References
+### 7. References
 
 #### ArcGIS Feature Services
 - **Feature Service Overview**: [ArcGIS Feature Service Documentation](https://developers.arcgis.com/documentation/mapping-apis-and-services/data-hosting/services/feature-service/)
