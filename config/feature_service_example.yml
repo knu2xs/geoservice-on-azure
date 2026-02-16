@@ -1,0 +1,80 @@
+# Feature Service Configuration Example
+# This is a YAML configuration file for defining a feature service
+# backed by Azure Cosmos DB
+
+# Service metadata
+service:
+    name: MyFeatureService
+    description: A feature service for managing geospatial data
+    copyright_text: "Copyright (c) 2026"
+    max_record_count: 2000
+    supported_query_formats:
+        - JSON
+        - GeoJSON
+        - PBF
+
+# Azure Cosmos DB connection settings
+# Set endpoint and key in secrets.yml or environment variables
+cosmos:
+    # endpoint: https://your-account.documents.azure.com:443/
+    # key: your-primary-key
+    database_name: geospatial_data
+    container_name: features
+    # Partition key path in Cosmos DB (must start with /)
+    partition_key_path: /layer_id
+    # Hierarchical partition keys for better distribution (optional)
+    # hierarchical_partition_keys:
+    #     - /layer_id
+    #     - /region_id
+
+# Geometry configuration
+geometry:
+    geometry_field: geometry
+    geometry_type: esriGeometryPoint
+    # Spatial reference WKID (4326 = WGS84, 3857 = Web Mercator)
+    spatial_reference: 4326
+    # Enable spatial indexing
+    enable_spatial_index: true
+
+# Field definitions
+# Define the schema for feature attributes
+fields:
+    # Object ID field (required)
+    object_id_field:
+        name: OBJECTID
+        type: esriFieldTypeOID
+        alias: Object ID
+        nullable: false
+    
+    # Global ID field for unique identification across systems
+    global_id_field:
+        name: GlobalID
+        type: esriFieldTypeGlobalID
+        alias: Global ID
+        nullable: false
+    
+    # Additional fields
+    # Add custom fields as needed
+    additional_fields:
+        - name: layer_id
+          type: esriFieldTypeString
+          alias: Layer ID
+          nullable: false
+
+# Service capabilities
+capabilities:
+    query: true
+    create: true
+    update: true
+    delete: true
+    sync: false
+    extract: false
+
+# Advanced configuration (optional)
+advanced:
+    enable_z_values: false
+    enable_m_values: false
+    has_attachments: false
+    max_batch_size: 100
+    default_page_size: 1000
+    cache_max_age: 0
