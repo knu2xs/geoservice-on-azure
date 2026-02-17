@@ -37,6 +37,22 @@ service.delete_features(object_ids=["id1", "id2"])
 service.delete_features(where="status = 'archived'")
 ```
 
+## Installation Notes
+
+- For core functionality: `pip install -e .`
+- For Azure Functions: `pip install -e ".[functions]"`
+- For GeoParquet/GeoJSON loading: `pip install -e ".[loaders]"`
+- For development: `pip install -e ".[dev]"`
+- **For ArcPy/FeatureClassLoader support:** Install in ArcGIS Pro Python environment. ArcPy is not pip-installable.
+
+```bash
+# In ArcGIS Pro Python prompt:
+pip install -e .
+```
+
+!!! note
+    ArcPy is only available in Esri's proprietary Python environments. Use `FeatureClassLoader.is_available()` to check for support.
+
 ## Configuration Template
 
 ```ini

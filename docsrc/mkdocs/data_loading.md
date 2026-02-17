@@ -34,16 +34,20 @@ pip install -e ".[loaders]"
 
 This installs `geopandas` which handles both GeoParquet and enhances GeoJSON processing.
 
-### With ArcGIS Support
 
-The FeatureClassLoader requires `arcpy`, which is available in:
+### With ArcGIS FeatureClass Support (ArcPy)
 
-- ArcGIS Pro Python environment
-- ArcGIS Server Python environment
-- ArcGIS Enterprise environments
+The `FeatureClassLoader` requires `arcpy`, which is **only available in Esri's proprietary Python environments** (such as ArcGIS Pro or ArcGIS Server). ArcPy cannot be installed via pip or conda-forge.
+
+- To use `FeatureClassLoader`, install this package in the ArcGIS Pro Python environment:
+
+    ```bash
+    # In ArcGIS Pro Python prompt:
+    pip install -e .
+    ```
 
 !!! note
-    The FeatureClassLoader gracefully fails if arcpy is not available, allowing the other loaders to work in standard Python environments.
+    The `FeatureClassLoader` will gracefully fail if ArcPy is not available, allowing the other loaders to work in standard Python environments. Use `FeatureClassLoader.is_available()` to check for ArcPy support at runtime.
 
 ## GeoParquet Loader
 
@@ -246,15 +250,15 @@ Load data directly from ArcGIS Feature Classes including file geodatabases, ente
 
 ### Check Availability
 
-Always check if arcpy is available before using:
+Always check if ArcPy is available before using:
 
 ```python
 from geoservice_on_azure import FeatureClassLoader
 
 if FeatureClassLoader.is_available():
-    print("arcpy is available - can load feature classes")
+    print("ArcPy is available - can load feature classes")
 else:
-    print("arcpy not available - use GeoJSON or GeoParquet instead")
+    print("ArcPy not available. Run in ArcGIS Pro Python environment for FeatureClassLoader support.")
 ```
 
 ### Basic Usage
@@ -264,7 +268,9 @@ from geoservice_on_azure import FeatureClassLoader
 import os
 
 if not FeatureClassLoader.is_available():
-    print("arcpy not available")
+
+    print("ArcPy not available. Run this script from ArcGIS Pro Python environment:")
+    print('  "C:\\Program Files\\ArcGIS\\Pro\\bin\\Python\\envs\\arcgispro-py3\\python.exe" script.py')
     exit(1)
 
 # Initialize loader
@@ -820,6 +826,7 @@ DataLoaderError: FeatureClassLoader requires arcpy
 **Solution**: Use ArcGIS Pro Python environment:
 ```bash
 "C:\Program Files\ArcGIS\Pro\bin\Python\envs\arcgispro-py3\python.exe" script.py
+# or launch the ArcGIS Pro Python Command Prompt and run your script there
 ```
 
 ### Partition Key Not Found

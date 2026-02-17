@@ -16,17 +16,44 @@ This package provides a complete framework for creating feature services that:
 
 ## Quick Start
 
+
 ### 1. Installation
+
+Install the core package (minimal dependencies):
 
 ```bash
 pip install -e .
+```
 
-# For Azure Functions deployment
+For Azure Functions deployment:
+
+```bash
 pip install -e ".[functions]"
+```
 
-# For data loading utilities
+For data loading utilities (GeoParquet/GeoJSON support):
+
+```bash
 pip install -e ".[loaders]"
 ```
+
+For development (all dev tools, docs, and test dependencies):
+
+```bash
+pip install -e ".[dev]"
+```
+
+**ArcPy/FeatureClassLoader support:**
+
+ArcPy is only available in Esri's proprietary Python environments (e.g., ArcGIS Pro). To use ArcPy-dependent features (such as `FeatureClassLoader`), install this package inside an ArcGIS Pro Python environment. ArcPy cannot be installed via pip or conda-forge.
+
+```bash
+# In ArcGIS Pro Python prompt:
+pip install -e .
+```
+
+!!! note
+    ArcPy is not pip-installable. See the Data Loading Guide for details.
 
 ### 2. Create Configuration
 
@@ -97,8 +124,9 @@ service.create_features(new_features)
 Deploy a production-ready REST API:
 
 ```bash
+
 # Deploy using the automated script
-./scripts/deploy_functions.sh \
+./scripts/deploy_feature_service.sh \
     --name my-feature-service \
     --resource-group my-rg \
     --config config/my_service.yml
@@ -244,13 +272,16 @@ result = loader.load_file(
 loader = GeoJSONLoader(COSMOS_ENDPOINT, COSMOS_KEY, "poi_database", "poi_container")
 result = loader.load_file("data/features.geojson", partition_key_field="category")
 
-# Load from Feature Class (requires arcpy)
+
+# Load from Feature Class (requires ArcPy, only in Esri Python environments)
 if FeatureClassLoader.is_available():
     loader = FeatureClassLoader(COSMOS_ENDPOINT, COSMOS_KEY, "poi_database", "poi_container")
     result = loader.load_file(
         file_path=r"C:\data\geodatabase.gdb\points",
         partition_key_field="category"
     )
+else:
+    print("ArcPy not available. Run in ArcGIS Pro Python environment.")
 ```
 
 ### Validate Configuration
@@ -265,12 +296,22 @@ print_validation_report(is_valid, errors)
 ## Getting Started
 
 1. Clone this repository
-2. Create an environment: `make env`
-3. Copy and configure `config/feature_service_example.yml`
-4. Set Cosmos DB credentials (environment variables or secrets.yml)
-5. Run the example: `python examples/basic_usage_example.py`
-6. Read the [Feature Service Guide](docsrc/mkdocs/feature_service_guide.md)
+2. Create an environment: `make env` (or use your preferred Python environment)
+3. Install dependencies as needed (see Installation above)
+4. Copy and configure `config/feature_service_example.yml`
+5. Set Cosmos DB credentials (environment variables or secrets.yml)
+6. Run the example: `python examples/basic_usage_example.py`
+7. Read the [Feature Service Guide](docsrc/mkdocs/feature_service_guide.md)
 <!--end-->
+
+
+## ArcPy and Esri Environments
+
+Some advanced data loading features (such as loading from ArcGIS Feature Classes) require ArcPy, which is only available in Esri's proprietary Python environments (e.g., ArcGIS Pro). ArcPy cannot be installed via pip or conda-forge. If you need to use these features:
+
+- Install this package in the ArcGIS Pro Python environment.
+- Use `FeatureClassLoader.is_available()` to check for ArcPy support at runtime.
+- All other features (GeoParquet, GeoJSON, Azure Functions, Cosmos DB) work in any standard Python 3.9+ environment.
 
 ## Contributing
 
