@@ -1,0 +1,16 @@
+# Azure Functions runtime
+azure-functions>=1.18.0,<2.0.0
+
+# Core dependency - install from parent directory
+# During deployment, this will be installed from the package
+geoservice-on-azure
+
+# Azure Cosmos DB (included via geoservice-on-azure, but explicit for clarity)
+azure-cosmos>=4.5.0
+
+# Additional Azure integrations
+azure-identity>=1.15.0
+azure-monitor-opentelemetry>=1.2.0
+
+# Performance and utilities
+orjson>=3.9.0
