@@ -5,7 +5,7 @@ This module provides a connection manager and query utilities for interacting
 with Azure Cosmos DB to store and retrieve geospatial feature data.
 """
 
-from typing import Optional, Dict, List, Any, Union
+from typing import Optional, Dict, List, Any
 from azure.cosmos import CosmosClient, PartitionKey, exceptions
 from azure.cosmos.container import ContainerProxy
 from azure.cosmos.database import DatabaseProxy
@@ -318,7 +318,7 @@ class CosmosDBClient:
             logger.error(f"Delete failed: {e.message}")
             raise
 
-    def batch_create_features(self, features: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    def batch_create_features(self, features: List[Dict[str, Any]]) -> Dict[str, Any]:
         """
         Create multiple features in a batch operation.
 
@@ -326,7 +326,10 @@ class CosmosDBClient:
             features: List of feature documents to create.
 
         Returns:
-            List of created feature documents.
+            dict: Results with success_count, error_count, and errors list.
+                - success_count (int): Number of features created successfully
+                - error_count (int): Number of features that failed
+                - errors (List[Dict]): List of error details for failed features
 
         !!! warning
             All features in a batch must have the same partition key value.
@@ -341,23 +344,38 @@ class CosmosDBClient:
             {"id": "f1", "layer_id": "cities", "attributes": {"name": "Seattle"}},
             {"id": "f2", "layer_id": "cities", "attributes": {"name": "Portland"}},
         ]
-        created = client.batch_create_features(features)
+        result = client.batch_create_features(features)
+        print(f"Created {result['success_count']}, failed {result['error_count']}")
         ```
         """
         if not self.container:
             raise RuntimeError("Must call connect() before batch creating")
 
         created_features = []
+        errors = []
+        
         for feature in features:
             try:
                 created = self.create_feature(feature)
                 created_features.append(created)
             except exceptions.CosmosHttpResponseError as e:
-                logger.error(f"Batch create failed for feature: {e.message}")
+                logger.error(f"Batch create failed for feature {feature.get('id', 'unknown')}: {e.message}")
+                errors.append({
+                    'id': feature.get('id', 'unknown'),
+                    'error': e.message,
+                    'status_code': e.status_code
+                })
                 # Continue with remaining features
 
-        logger.info(f"Batch created {len(created_features)}/{len(features)} features")
-        return created_features
+        success_count = len(created_features)
+        error_count = len(errors)
+        logger.info(f"Batch created {success_count}/{len(features)} features")
+        
+        return {
+            'success_count': success_count,
+            'error_count': error_count,
+            'errors': errors
+        }
 
     def count_features(self, where_clause: Optional[str] = None) -> int:
         """
