@@ -32,10 +32,29 @@ functions = [
 loaders = [
     "geopandas>=0.14.0"
 ]
+
+# ArcPy is only available in Esri's proprietary Python environments and cannot be installed via pip.
+# To use ArcPy-dependent features, install this package in an ArcGIS Pro Python environment.
+# [project.optional-dependencies.arcpy]
+# arcpy = []  # Not pip-installable; see documentation.
+
 dev = [
     "pytest>=7.0.0",
     "black>=23.0.0",
-    "mypy>=1.0.0"
+    "mypy>=1.0.0",
+    "bump2version",
+    "build",
+    "tqdm",
+    "mkdocs",
+    "mkdocs-glightbox",
+    "mkdocs-include-markdown-plugin",
+    "mkdocs-jupyter",
+    "mkdocs-material",
+    "mkdocstrings[python]>=0.18",
+    "twine",
+    "azure-storage-blob",
+    "jupyterlab_code_formatter",
+    "h3-py"
 ]
 
 [tool.setuptools.packages.find]

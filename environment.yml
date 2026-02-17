@@ -31,3 +31,4 @@ dependencies:
     - mkdocs-material
     - mkdocstrings[python]>=0.18
     - twine
+    - pyyaml
