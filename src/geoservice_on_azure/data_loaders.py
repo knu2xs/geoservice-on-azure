@@ -6,24 +6,23 @@ GeoParquet, GeoJSON, and ArcGIS Feature Classes.
 """
 
 import json
+from abc import ABC, abstractmethod
 from pathlib import Path
 from typing import Dict, List, Optional, Union, Any, Iterator
 from datetime import datetime
 
 try:
-    import pyarrow.parquet as pq
     import geopandas as gpd
     GEOPANDAS_AVAILABLE = True
 except ImportError:
-    GEOPANDAS_AVAILABLE = False
+    GEOPANDAS_AVAILABLE = False  # type: ignore[misc]
     gpd = None
-    pq = None
 
 try:
     import arcpy
     ARCPY_AVAILABLE = True
 except ImportError:
-    ARCPY_AVAILABLE = False
+    ARCPY_AVAILABLE = False  # type: ignore[misc]
     arcpy = None
 
 from .utils import CosmosDBClient, get_logger
@@ -37,7 +36,236 @@ class DataLoaderError(Exception):
     pass
 
 
-class GeoParquetLoader:
+class FeatureLoader(ABC):
+    """
+    Abstract base class for loading features into Azure Cosmos DB.
+    
+    This class provides the common interface and shared functionality for all
+    feature loaders. Concrete implementations must define how to load and convert
+    their specific data formats.
+    
+    All loaders share the same initialization parameters and batch loading logic,
+    but differ in how they read and convert source data to the internal feature format.
+    """
+    
+    def __init__(
+        self,
+        cosmos_endpoint: str,
+        cosmos_key: str,
+        database_name: str,
+        container_name: str,
+        batch_size: int = 100
+    ):
+        """
+        Initialize feature loader.
+        
+        Args:
+            cosmos_endpoint: Azure Cosmos DB endpoint URL
+            cosmos_key: Cosmos DB primary key
+            database_name: Target database name
+            container_name: Target container name
+            batch_size: Number of features to batch together (default: 100)
+        """
+        self.batch_size = batch_size
+        self.database_name = database_name
+        self.container_name = container_name
+        
+        # Initialize Cosmos DB client with error handling
+        self.cosmos_client = self._initialize_cosmos_client(
+            endpoint=cosmos_endpoint,
+            key=cosmos_key,
+            database_name=database_name,
+            container_name=container_name
+        )
+        
+        logger.info(
+            f"Initialized {self.__class__.__name__} for {database_name}/{container_name}"
+        )
+    
+    def _initialize_cosmos_client(
+        self,
+        endpoint: str,
+        key: str,
+        database_name: str,
+        container_name: str
+    ) -> CosmosDBClient:
+        """
+        Initialize Cosmos DB client with error handling for common connection issues.
+        
+        Args:
+            endpoint: Azure Cosmos DB endpoint URL
+            key: Cosmos DB primary key
+            database_name: Target database name
+            container_name: Target container name
+        
+        Returns:
+            CosmosDBClient: Initialized Cosmos DB client
+        
+        Raises:
+            DataLoaderError: If client initialization fails with detailed error message
+        """
+        try:
+            # Validate endpoint format
+            if not endpoint or not endpoint.strip():
+                raise DataLoaderError("Cosmos DB endpoint cannot be empty")
+            
+            if not endpoint.startswith(("https://", "http://")):
+                raise DataLoaderError(
+                    f"Invalid Cosmos DB endpoint format: '{endpoint}'. "
+                    "Expected URL starting with https:// or http://"
+                )
+            
+            # Validate key
+            if not key or not key.strip():
+                raise DataLoaderError("Cosmos DB key cannot be empty")
+            
+            # Validate database and container names
+            if not database_name or not database_name.strip():
+                raise DataLoaderError("Database name cannot be empty")
+            
+            if not container_name or not container_name.strip():
+                raise DataLoaderError("Container name cannot be empty")
+            
+            logger.debug(f"Initializing Cosmos DB client for {endpoint}")
+            
+            # Create the client
+            client = CosmosDBClient(
+                endpoint=endpoint,
+                key=key,
+                database_name=database_name,
+                container_name=container_name
+            )
+            
+            logger.debug("Cosmos DB client initialized successfully")
+            return client
+            
+        except DataLoaderError:
+            # Re-raise our validation errors as-is
+            raise
+        except ValueError as e:
+            raise DataLoaderError(
+                f"Invalid Cosmos DB configuration: {str(e)}"
+            )
+        except ImportError as e:
+            raise DataLoaderError(
+                f"Missing required Azure Cosmos DB SDK. "
+                f"Install with: pip install azure-cosmos. Error: {str(e)}"
+            )
+        except Exception as e:
+            # Catch authentication, network, and other initialization errors
+            error_msg = str(e)
+            
+            # Provide helpful hints for common errors
+            if "unauthorized" in error_msg.lower() or "forbidden" in error_msg.lower():
+                raise DataLoaderError(
+                    f"Authentication failed. Please verify your Cosmos DB key is correct. "
+                    f"Error: {error_msg}"
+                )
+            elif "not found" in error_msg.lower() or "404" in error_msg:
+                raise DataLoaderError(
+                    f"Cosmos DB account not found at endpoint: {endpoint}. "
+                    f"Error: {error_msg}"
+                )
+            elif "timeout" in error_msg.lower() or "connection" in error_msg.lower():
+                raise DataLoaderError(
+                    f"Failed to connect to Cosmos DB. Check network connectivity "
+                    f"and firewall settings. Error: {error_msg}"
+                )
+            else:
+                raise DataLoaderError(
+                    f"Failed to initialize Cosmos DB client: {error_msg}"
+                )
+    
+    @abstractmethod
+    def load_file(
+        self,
+        file_path: Union[str, Path],
+        partition_key_field: str,
+        object_id_field: str = "OBJECTID",
+        layer_id_field: Optional[str] = None,
+        layer_id_value: Optional[str] = None,
+        field_mapping: Optional[Dict[str, str]] = None,
+        **kwargs: Any
+    ) -> Dict[str, Any]:
+        """
+        Load features from a file into Cosmos DB.
+        
+        Args:
+            file_path: Path to source file or feature class
+            partition_key_field: Field to use as Cosmos DB partition key
+            object_id_field: Field to use as OBJECTID (default: "OBJECTID")
+            layer_id_field: Optional field for layer ID
+            layer_id_value: Value to set for layer_id if not in data
+            field_mapping: Optional dict to rename fields {old_name: new_name}
+            **kwargs: Additional loader-specific arguments
+        
+        Returns:
+            dict: Results with success_count, error_count, and errors list
+        
+        Raises:
+            DataLoaderError: If file cannot be read or data is invalid
+        """
+        pass
+    
+    def _batch_load(self, features: Iterator[Dict[str, Any]]) -> Dict[str, Any]:
+        """
+        Load features to Cosmos DB in batches.
+        
+        This method is shared across all loaders and handles the common logic
+        for batching and uploading features to Cosmos DB.
+        
+        Args:
+            features: Iterator of feature dicts
+        
+        Returns:
+            dict: Results with success_count, error_count, and errors
+        """
+        self.cosmos_client.connect()
+        
+        success_count = 0
+        error_count = 0
+        errors = []
+        batch = []
+        
+        for feature in features:
+            batch.append(feature)
+            
+            if len(batch) >= self.batch_size:
+                result = self.cosmos_client.batch_create_features(batch)
+                success_count += result['success_count']
+                error_count += result['error_count']
+                errors.extend(result['errors'])
+                
+                logger.info(
+                    f"Batch loaded: {result['success_count']} succeeded, "
+                    f"{result['error_count']} failed"
+                )
+                batch = []
+        
+        # Load remaining features
+        if batch:
+            result = self.cosmos_client.batch_create_features(batch)
+            success_count += result['success_count']
+            error_count += result['error_count']
+            errors.extend(result['errors'])
+            logger.info(
+                f"Final batch: {result['success_count']} succeeded, "
+                f"{result['error_count']} failed"
+            )
+        
+        logger.info(
+            f"Load complete: {success_count} total succeeded, "
+            f"{error_count} total failed"
+        )
+        
+        return {
+            'success_count': success_count,
+            'error_count': error_count,
+            'errors': errors
+        }
+
+
+class GeoParquetLoader(FeatureLoader):
     """
     Load features from GeoParquet files into Azure Cosmos DB.
     
@@ -95,14 +323,13 @@ class GeoParquetLoader:
                 "Install with: pip install geopandas pyarrow"
             )
         
-        self.cosmos_client = CosmosDBClient(
-            endpoint=cosmos_endpoint,
-            key=cosmos_key,
+        super().__init__(
+            cosmos_endpoint=cosmos_endpoint,
+            cosmos_key=cosmos_key,
             database_name=database_name,
-            container_name=container_name
+            container_name=container_name,
+            batch_size=batch_size
         )
-        self.batch_size = batch_size
-        logger.info(f"Initialized GeoParquet loader for {database_name}/{container_name}")
     
     def load_file(
         self,
@@ -111,7 +338,8 @@ class GeoParquetLoader:
         object_id_field: str = "OBJECTID",
         layer_id_field: Optional[str] = None,
         layer_id_value: Optional[str] = None,
-        field_mapping: Optional[Dict[str, str]] = None
+        field_mapping: Optional[Dict[str, str]] = None,
+        **kwargs: Any
     ) -> Dict[str, Any]:
         """
         Load features from a GeoParquet file into Cosmos DB.
@@ -138,14 +366,14 @@ class GeoParquetLoader:
         
         try:
             # Read GeoParquet file
-            gdf = gpd.read_parquet(file_path)
+            gdf = gpd.read_parquet(file_path)  # type: ignore[union-attr]
             logger.info(f"Read {len(gdf)} features from {file_path}")
         except Exception as e:
             raise DataLoaderError(f"Failed to read GeoParquet file: {e}")
         
         # Convert to WGS84 if needed
-        if gdf.crs and gdf.crs.to_epsg() != 4326:
-            logger.info(f"Reprojecting from {gdf.crs.to_epsg()} to EPSG:4326")
+        if gdf.crs and gdf.crs.to_epsg() != 4326:  # type: ignore[union-attr]
+            logger.info(f"Reprojecting from {gdf.crs.to_epsg()} to EPSG:4326")  # type: ignore[union-attr]
             gdf = gdf.to_crs(epsg=4326)
         
         # Convert to features
@@ -186,7 +414,7 @@ class GeoParquetLoader:
         """
         for idx, row in gdf.iterrows():
             # Get geometry as GeoJSON dict
-            geom = json.loads(gpd.GeoSeries([row.geometry]).to_json())['features'][0]['geometry']
+            geom = json.loads(gpd.GeoSeries([row.geometry]).to_json())['features'][0]['geometry']  # type: ignore[union-attr]
             
             # Build attributes
             attributes = {}
@@ -230,54 +458,9 @@ class GeoParquetLoader:
             }
             
             yield feature
-    
-    def _batch_load(self, features: Iterator[Dict[str, Any]]) -> Dict[str, Any]:
-        """
-        Load features to Cosmos DB in batches.
-        
-        Args:
-            features: Iterator of feature dicts
-        
-        Returns:
-            dict: Results with success_count, error_count, and errors
-        """
-        self.cosmos_client.connect()
-        
-        success_count = 0
-        error_count = 0
-        errors = []
-        batch = []
-        
-        for feature in features:
-            batch.append(feature)
-            
-            if len(batch) >= self.batch_size:
-                result = self.cosmos_client.batch_create_features(batch)
-                success_count += result['success_count']
-                error_count += result['error_count']
-                errors.extend(result['errors'])
-                
-                logger.info(f"Batch loaded: {result['success_count']} succeeded, {result['error_count']} failed")
-                batch = []
-        
-        # Load remaining features
-        if batch:
-            result = self.cosmos_client.batch_create_features(batch)
-            success_count += result['success_count']
-            error_count += result['error_count']
-            errors.extend(result['errors'])
-            logger.info(f"Final batch: {result['success_count']} succeeded, {result['error_count']} failed")
-        
-        logger.info(f"Load complete: {success_count} total succeeded, {error_count} total failed")
-        
-        return {
-            'success_count': success_count,
-            'error_count': error_count,
-            'errors': errors
-        }
 
 
-class GeoJSONLoader:
+class GeoJSONLoader(FeatureLoader):
     """
     Load features from GeoJSON files into Azure Cosmos DB.
     
@@ -321,14 +504,13 @@ class GeoJSONLoader:
             container_name: Target container name
             batch_size: Number of features to batch together (default: 100)
         """
-        self.cosmos_client = CosmosDBClient(
-            endpoint=cosmos_endpoint,
-            key=cosmos_key,
+        super().__init__(
+            cosmos_endpoint=cosmos_endpoint,
+            cosmos_key=cosmos_key,
             database_name=database_name,
-            container_name=container_name
+            container_name=container_name,
+            batch_size=batch_size
         )
-        self.batch_size = batch_size
-        logger.info(f"Initialized GeoJSON loader for {database_name}/{container_name}")
     
     def load_file(
         self,
@@ -337,7 +519,8 @@ class GeoJSONLoader:
         object_id_field: str = "OBJECTID",
         layer_id_field: Optional[str] = None,
         layer_id_value: Optional[str] = None,
-        field_mapping: Optional[Dict[str, str]] = None
+        field_mapping: Optional[Dict[str, str]] = None,
+        **kwargs: Any
     ) -> Dict[str, Any]:
         """
         Load features from a GeoJSON file into Cosmos DB.
@@ -465,54 +648,9 @@ class GeoJSONLoader:
             }
             
             yield converted
-    
-    def _batch_load(self, features: Iterator[Dict[str, Any]]) -> Dict[str, Any]:
-        """
-        Load features to Cosmos DB in batches.
-        
-        Args:
-            features: Iterator of feature dicts
-        
-        Returns:
-            dict: Results with success_count, error_count, and errors
-        """
-        self.cosmos_client.connect()
-        
-        success_count = 0
-        error_count = 0
-        errors = []
-        batch = []
-        
-        for feature in features:
-            batch.append(feature)
-            
-            if len(batch) >= self.batch_size:
-                result = self.cosmos_client.batch_create_features(batch)
-                success_count += result['success_count']
-                error_count += result['error_count']
-                errors.extend(result['errors'])
-                
-                logger.info(f"Batch loaded: {result['success_count']} succeeded, {result['error_count']} failed")
-                batch = []
-        
-        # Load remaining features
-        if batch:
-            result = self.cosmos_client.batch_create_features(batch)
-            success_count += result['success_count']
-            error_count += result['error_count']
-            errors.extend(result['errors'])
-            logger.info(f"Final batch: {result['success_count']} succeeded, {result['error_count']} failed")
-        
-        logger.info(f"Load complete: {success_count} total succeeded, {error_count} total failed")
-        
-        return {
-            'success_count': success_count,
-            'error_count': error_count,
-            'errors': errors
-        }
 
 
-class FeatureClassLoader:
+class FeatureClassLoader(FeatureLoader):
     """
     Load features from ArcGIS Feature Class into Azure Cosmos DB.
     
@@ -535,8 +673,8 @@ class FeatureClassLoader:
             container_name="poi_container"
         )
         
-        result = loader.load_feature_class(
-            feature_class="C:/data/geodatabase.gdb/points",
+        result = loader.load_file(
+            file_path="C:/data/geodatabase.gdb/points",
             partition_key_field="category",
             object_id_field="OBJECTID"
         )
@@ -572,14 +710,13 @@ class FeatureClassLoader:
                 "Install ArcGIS Pro or use ArcGIS Server environment."
             )
         
-        self.cosmos_client = CosmosDBClient(
-            endpoint=cosmos_endpoint,
-            key=cosmos_key,
+        super().__init__(
+            cosmos_endpoint=cosmos_endpoint,
+            cosmos_key=cosmos_key,
             database_name=database_name,
-            container_name=container_name
+            container_name=container_name,
+            batch_size=batch_size
         )
-        self.batch_size = batch_size
-        logger.info(f"Initialized Feature Class loader for {database_name}/{container_name}")
     
     @staticmethod
     def is_available() -> bool:
@@ -591,28 +728,33 @@ class FeatureClassLoader:
         """
         return ARCPY_AVAILABLE
     
-    def load_feature_class(
+    def load_file(
         self,
-        feature_class: str,
+        file_path: Union[str, Path],
         partition_key_field: str,
         object_id_field: str = "OBJECTID",
         layer_id_field: Optional[str] = None,
         layer_id_value: Optional[str] = None,
-        where_clause: Optional[str] = None,
         field_mapping: Optional[Dict[str, str]] = None,
-        output_sr: int = 4326
+        where_clause: Optional[str] = None,
+        output_sr: int = 4326,
+        **kwargs: Any
     ) -> Dict[str, Any]:
         """
         Load features from an ArcGIS Feature Class into Cosmos DB.
         
+        !!! note
+            For FeatureClassLoader, `file_path` refers to a feature class path,
+            which can be a file geodatabase, enterprise geodatabase, shapefile, etc.
+        
         Args:
-            feature_class: Path to feature class (file gdb, enterprise gdb, shapefile, etc.)
+            file_path: Path to feature class (file gdb, enterprise gdb, shapefile, etc.)
             partition_key_field: Field to use as Cosmos DB partition key
             object_id_field: Field to use as OBJECTID (default: "OBJECTID")
             layer_id_field: Optional field for layer ID
             layer_id_value: Value to set for layer_id if not in data
-            where_clause: Optional SQL where clause to filter features
             field_mapping: Optional dict to rename fields {old_name: new_name}
+            where_clause: Optional SQL where clause to filter features
             output_sr: Output spatial reference WKID (default: 4326 for WGS84)
         
         Returns:
@@ -621,24 +763,26 @@ class FeatureClassLoader:
         Raises:
             DataLoaderError: If feature class cannot be accessed or data is invalid
         """
-        if not arcpy.Exists(feature_class):
+        feature_class = str(file_path)
+        
+        if not arcpy.Exists(feature_class):  # type: ignore[union-attr]
             raise DataLoaderError(f"Feature class not found: {feature_class}")
         
         logger.info(f"Loading feature class: {feature_class}")
         
         # Get feature class info
-        desc = arcpy.Describe(feature_class)
+        desc = arcpy.Describe(feature_class)  # type: ignore[union-attr]
         logger.info(f"Feature type: {desc.shapeType}, SR: {desc.spatialReference.name}")
         
         # Get field names
-        field_names = [f.name for f in arcpy.ListFields(feature_class)]
+        field_names = [f.name for f in arcpy.ListFields(feature_class)]  # type: ignore[union-attr]
         if "SHAPE@JSON" not in field_names:
             field_names.append("SHAPE@JSON")
         
         logger.info(f"Fields: {', '.join([f for f in field_names if f != 'SHAPE@JSON'])}")
         
         # Create spatial reference for output
-        out_sr = arcpy.SpatialReference(output_sr)
+        out_sr = arcpy.SpatialReference(output_sr)  # type: ignore[union-attr]
         
         # Convert features
         features = self._cursor_to_features(
@@ -687,7 +831,7 @@ class FeatureClassLoader:
         """
         feature_count = 0
         
-        with arcpy.da.SearchCursor(
+        with arcpy.da.SearchCursor(  # type: ignore[union-attr]
             feature_class,
             field_names,
             where_clause=where_clause,
@@ -743,48 +887,3 @@ class FeatureClassLoader:
                 yield feature
         
         logger.info(f"Read {feature_count} features from {feature_class}")
-    
-    def _batch_load(self, features: Iterator[Dict[str, Any]]) -> Dict[str, Any]:
-        """
-        Load features to Cosmos DB in batches.
-        
-        Args:
-            features: Iterator of feature dicts
-        
-        Returns:
-            dict: Results with success_count, error_count, and errors
-        """
-        self.cosmos_client.connect()
-        
-        success_count = 0
-        error_count = 0
-        errors = []
-        batch = []
-        
-        for feature in features:
-            batch.append(feature)
-            
-            if len(batch) >= self.batch_size:
-                result = self.cosmos_client.batch_create_features(batch)
-                success_count += result['success_count']
-                error_count += result['error_count']
-                errors.extend(result['errors'])
-                
-                logger.info(f"Batch loaded: {result['success_count']} succeeded, {result['error_count']} failed")
-                batch = []
-        
-        # Load remaining features
-        if batch:
-            result = self.cosmos_client.batch_create_features(batch)
-            success_count += result['success_count']
-            error_count += result['error_count']
-            errors.extend(result['errors'])
-            logger.info(f"Final batch: {result['success_count']} succeeded, {result['error_count']} failed")
-        
-        logger.info(f"Load complete: {success_count} total succeeded, {error_count} total failed")
-        
-        return {
-            'success_count': success_count,
-            'error_count': error_count,
-            'errors': errors
-        }

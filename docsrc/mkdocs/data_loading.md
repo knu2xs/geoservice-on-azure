@@ -276,8 +276,8 @@ loader = FeatureClassLoader(
 )
 
 # Load feature class from file geodatabase
-result = loader.load_feature_class(
-    feature_class=r"C:\data\my_geodatabase.gdb\points_of_interest",
+result = loader.load_file(
+    file_path=r"C:\data\my_geodatabase.gdb\points_of_interest",
     partition_key_field="category"
 )
 
@@ -289,8 +289,8 @@ print(f"Loaded {result['success_count']} features")
 === "File Geodatabase"
 
     ```python
-    result = loader.load_feature_class(
-        feature_class=r"C:\data\geodatabase.gdb\feature_class_name",
+    result = loader.load_file(
+        file_path=r"C:\data\geodatabase.gdb\feature_class_name",
         partition_key_field="category"
     )
     ```
@@ -299,8 +299,8 @@ print(f"Loaded {result['success_count']} features")
 
     ```python
     # Requires SDE connection file
-    result = loader.load_feature_class(
-        feature_class=r"C:\connections\database.sde\schema.feature_class",
+    result = loader.load_file(
+        file_path=r"C:\connections\database.sde\schema.feature_class",
         partition_key_field="category"
     )
     ```
@@ -308,8 +308,8 @@ print(f"Loaded {result['success_count']} features")
 === "Shapefile"
 
     ```python
-    result = loader.load_feature_class(
-        feature_class=r"C:\data\shapefiles\features.shp",
+    result = loader.load_file(
+        file_path=r"C:\data\shapefiles\features.shp",
         partition_key_field="category"
     )
     ```
@@ -318,8 +318,8 @@ print(f"Loaded {result['success_count']} features")
 
     ```python
     # Can also load from feature service URL
-    result = loader.load_feature_class(
-        feature_class="https://services.arcgis.com/.../FeatureServer/0",
+    result = loader.load_file(
+        file_path="https://services.arcgis.com/.../FeatureServer/0",
         partition_key_field="category"
     )
     ```
@@ -329,8 +329,8 @@ print(f"Loaded {result['success_count']} features")
 Only load features matching criteria:
 
 ```python
-result = loader.load_feature_class(
-    feature_class=r"C:\data\geodatabase.gdb\parcels",
+result = loader.load_file(
+    file_path=r"C:\data\geodatabase.gdb\parcels",
     partition_key_field="zone_type",
     where_clause="zone_type = 'residential' AND value > 100000"
 )
@@ -342,15 +342,15 @@ Automatically reproject features during load:
 
 ```python
 # Load features and convert to WGS84
-result = loader.load_feature_class(
-    feature_class=r"C:\data\geodatabase.gdb\state_plane_features",
+result = loader.load_file(
+    file_path=r"C:\data\geodatabase.gdb\state_plane_features",
     partition_key_field="category",
     output_sr=4326  # EPSG:4326 = WGS84
 )
 
 # Or use Web Mercator
-result = loader.load_feature_class(
-    feature_class=r"C:\data\geodatabase.gdb\features",
+result = loader.load_file(
+    file_path=r"C:\data\geodatabase.gdb\features",
     partition_key_field="category",
     output_sr=3857  # EPSG:3857 = Web Mercator
 )
@@ -367,8 +367,8 @@ field_mapping = {
     "PARCEL_ID": "parcel_number"
 }
 
-result = loader.load_feature_class(
-    feature_class=r"C:\data\geodatabase.gdb\facilities",
+result = loader.load_file(
+    file_path=r"C:\data\geodatabase.gdb\facilities",
     partition_key_field="category",
     field_mapping=field_mapping
 )
@@ -397,8 +397,8 @@ loader = FeatureClassLoader(
 )
 
 # Load with all options
-result = loader.load_feature_class(
-    feature_class=r"C:\data\CityData.gdb\PublicFacilities",
+result = loader.load_file(
+    file_path=r"C:\data\CityData.gdb\PublicFacilities",
     partition_key_field="facility_type",
     object_id_field="OBJECTID",
     layer_id_value="public_facilities",

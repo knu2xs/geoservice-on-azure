@@ -125,8 +125,8 @@ def load_from_feature_class():
         )
         
         # Load feature class
-        result = loader.load_feature_class(
-            feature_class=r"C:\data\geodatabase.gdb\points_of_interest",
+        result = loader.load_file(
+            file_path=r"C:\data\geodatabase.gdb\points_of_interest",
             partition_key_field="category",
             object_id_field="OBJECTID",
             layer_id_value="poi",
