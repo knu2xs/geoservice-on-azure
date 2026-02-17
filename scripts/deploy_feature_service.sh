@@ -1,16 +1,15 @@
 #!/bin/bash
 
 ###############################################################################
-# Azure Feature Service Deployment Script
+# Azure Feature Service Deployment Script (Unified)
 #
 # This script automates the deployment of a feature service to Azure Functions.
-# It creates necessary Azure resources and deploys the function app with
-# proper configuration.
+# It supports all options from previous deploy_functions.sh and deploy_feature_service.ps1.
 #
 # Prerequisites:
 #   - Azure CLI installed and logged in (az login)
-#   - Azure Functions Core Tools installed
-#   - Python 3.9+ installed
+#   - Azure Functions Core Tools v4 installed
+#   - Python 3.11+ installed
 #   - Feature service configuration file
 #
 # Usage:
@@ -25,28 +24,28 @@
 #   -k, --cosmos-key KEY      Cosmos DB primary key
 #   --runtime-version VERSION Python runtime version (default: 3.11)
 #   --skip-resources          Skip resource creation if already exists
+#   --plan-type TYPE          Plan type: flexconsumption, consumption, premium (default: flexconsumption)
 #   --enable-apim             Enable Azure API Management configuration
 #   --apim-sku SKU            API Management SKU (default: Consumption)
-#   --apim-publisher-email    Publisher email for APIM (required if --enable-apim)
-#   --apim-publisher-name     Publisher name for APIM (required if --enable-apim)
+#   --apim-publisher-email    Publisher email for APIM
+#   --apim-publisher-name     Publisher name for APIM
+#   --apim-rate-limit NUM     Rate limit calls/min (default: 10000, 0=disabled)
 #   -h, --help                Show this help message
 #
 # Examples:
-#   # Deploy with all options
+#   # Deploy with Flex Consumption plan (recommended)
 #   ./scripts/deploy_feature_service.sh \
 #       --name myfeatureservice \
 #       --resource-group my-rg \
-#       --location westus2 \
-#       --config config/my_service.ini \
-#       --cosmos-endpoint "https://account.documents.azure.com:443/" \
-#       --cosmos-key "your-key"
+#       --config config/my_service.yml
 #
-#   # Deploy using environment variables for secrets
+#   # Deploy with environment variables for secrets
 #   export COSMOS_ENDPOINT="https://account.documents.azure.com:443/"
 #   export COSMOS_KEY="your-key"
 #   ./scripts/deploy_feature_service.sh \
 #       --name myfeatureservice \
-#       --config config/my_service.ini
+#       --config config/my_service.yml
+###############################################################################
 #
 ###############################################################################
 

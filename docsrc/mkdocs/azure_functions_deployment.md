@@ -40,7 +40,7 @@ export COSMOS_ENDPOINT="https://your-account.documents.azure.com:443/"
 export COSMOS_KEY="your-primary-key"
 
 # Deploy
-./scripts/deploy_functions.sh \
+./scripts/deploy_feature_service.sh \
   --name my-feature-service \
   --resource-group my-rg \
   --location eastus \
@@ -78,7 +78,7 @@ functions/
 ### Option 1: Automated Script (Recommended)
 
 ```bash
-./scripts/deploy_functions.sh \
+./scripts/deploy_feature_service.sh \
   --name my-feature-service \
   --resource-group my-rg \
   --config config/my_service.yml
