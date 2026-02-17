@@ -92,6 +92,23 @@ new_features = [{
 service.create_features(new_features)
 ```
 
+### 5. Deploy to Azure Functions
+
+Deploy a production-ready REST API:
+
+```bash
+# Deploy using the automated script
+./scripts/deploy_functions.sh \
+    --name my-feature-service \
+    --resource-group my-rg \
+    --config config/my_service.yml
+
+# Test the deployed service
+curl "https://my-feature-service.azurewebsites.net/api/FeatureServer/0?code=YOUR_KEY"
+```
+
+The `functions/` directory contains a complete Azure Functions implementation using Python v2 programming model. See [Azure Functions Deployment Guide](docsrc/mkdocs/azure_functions_deployment.md) for details.
+
 ## Features
 
 ### Configuration-Driven Architecture
@@ -138,8 +155,10 @@ Optimized for Azure Cosmos DB with:
 
 - **[Feature Service Guide](docsrc/mkdocs/feature_service_guide.md)** - Complete implementation guide
 - **[Configuration Reference](config/feature_service_example.yml)** - Fully documented example configuration
-- **[Azure Functions Examples](examples/azure_function_handlers.py)** - Ready-to-deploy function handlers
+- **[Azure Functions Deployment](docsrc/mkdocs/azure_functions_deployment.md)** - Deploy to production
+- **[Functions Directory](functions/README.md)** - Python v2 Functions implementation
 - **[Basic Usage Example](examples/basic_usage_example.py)** - Step-by-step usage demonstration
+- **[Data Loading Examples](examples/load_data_example.py)** - Loading data from various formats
 
 ## Architecture
 
@@ -228,8 +247,8 @@ result = loader.load_file("data/features.geojson", partition_key_field="category
 # Load from Feature Class (requires arcpy)
 if FeatureClassLoader.is_available():
     loader = FeatureClassLoader(COSMOS_ENDPOINT, COSMOS_KEY, "poi_database", "poi_container")
-    result = loader.load_feature_class(
-        feature_class=r"C:\data\geodatabase.gdb\points",
+    result = loader.load_file(
+        file_path=r"C:\data\geodatabase.gdb\points",
         partition_key_field="category"
     )
 ```

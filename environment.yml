@@ -19,6 +19,7 @@ dependencies:
   - tqdm
   - pip:
     - azure-cosmos
+    - azure-functions
     - azure-storage-blob
     - build
     - bump2version
