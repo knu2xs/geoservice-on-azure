@@ -13,9 +13,9 @@ Endpoints:
 """
 
 import azure.functions as func
-import json
 import logging
-from typing import Dict, Any
+
+from typing import Any, Dict, List
 
 from shared.service_manager import get_feature_service
 from shared.request_parser import (
@@ -335,7 +335,7 @@ def apply_edits(req: func.HttpRequest) -> func.HttpResponse:
         updates = body.get("updates", [])
         deletes = body.get("deletes", [])
         
-        results = {
+        results: Dict[str, List[Any]] = {
             "addResults": [],
             "updateResults": [],
             "deleteResults": []
