@@ -59,12 +59,9 @@ GOTO %1
 
 :: Add python dependencies from environment.yml to the project environment
 :add_dependencies
-        
-    :: Add more fun stuff from environment file
-    CALL conda env update -p %CONDA_DIR% -f environment.yml
 
     :: Install the local package in development (experimental) mode
-    CALL conda run -p %CONDA_DIR% python -m pip install -e .
+    CALL conda run -p %CONDA_DIR% python -m pip install -e ".[dev,loaders]"
 
     GOTO end
 
@@ -76,6 +73,11 @@ GOTO %1
 :: Make *.pyt zipped archive with requirements
 :pytzip
     CALL conda run -p %CONDA_DIR% python -m scripts/make_pyt_archive.py
+    GOTO end
+
+:: Generate OpenAPI spec from config
+:openapi
+    CALL conda run -p %CONDA_DIR% python scripts/generate_openapi_from_config.py
     GOTO end
 
 :: Make the package for uploading

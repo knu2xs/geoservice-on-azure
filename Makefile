@@ -31,12 +31,17 @@ docserve:
 
 ## Build the local environment from the environment file
 env:
-	conda env create -p "$(ENV)" -f environment.yml
-	conda run -p "$(ENV)" pip install -e .
+	conda env create -p "$(ENV)" python
+	conda run -p "$(ENV)" pip install -e ".[dev,loaders]"
 
 ## Run jupyter without having to explicitly activate the environment
 jupyter:
 	conda run -p "$(ENV)" jupyter lab
+
+
+## Generate OpenAPI spec from config
+openapi:
+	conda run -p "$(ENV)" python scripts/generate_openapi_from_config.py
 
 ## Run all tests in module
 test:
